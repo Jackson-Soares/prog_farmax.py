@@ -3,7 +3,65 @@ from tela_produtos import TelaProdutos
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QTabWidget, QWidget, QLabel, QVBoxLayout
 )
- 
+
+ESTILO_FARMAX = """
+QMainWindow, QWidget {
+    background-color: #FFFFFF;
+    color: #1E293B;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 13px;
+}
+QTabWidget::pane {
+    border: 1px solid #CBD5E1;
+    background-color: #FFFFFF;
+}
+QTabBar::tab {
+    background-color: #F1F5F9;
+    color: #0D47A1;
+    padding: 8px 18px;
+    border: 1px solid #CBD5E1;
+    border-bottom: none;
+    font-weight: bold;
+}
+QTabBar::tab:selected {
+    background-color: #0D47A1;
+    color: #FFFFFF;
+    border-top: 3px solid #FBC02D; /* Detalhe em amarelo na aba ativa */
+}
+QLineEdit, QTextEdit {
+    background-color: #FFFFFF;
+    border: 1px solid #94A3B8;
+    border-radius: 4px;
+    padding: 5px;
+}
+QLineEdit:focus, QTextEdit:focus {
+    border: 2px solid #0D47A1;
+}
+QPushButton {
+    background-color: #0D47A1;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-weight: bold;
+}
+QPushButton:hover {
+    background-color: #1565C0;
+    border-bottom: 3px solid #FBC02D; /* Destaque amarelo ao passar o mouse */
+}
+QHeaderView::section {
+    background-color: #0D47A1;
+    color: #FFFFFF;
+    padding: 6px;
+    font-weight: bold;
+    border: none;
+}
+QTableWidget {
+    gridline-color: #E2E8F0;
+    selection-background-color: #FFF9C4; /* Amarelo claro na linha selecionada */
+    selection-color: #0D47A1;
+}
+"""
  
 class JanelaPrincipal(QMainWindow):
     def __init__(self):
@@ -28,6 +86,7 @@ class JanelaPrincipal(QMainWindow):
  
  
 app = QApplication(sys.argv)
+app.setStyleSheet(ESTILO_FARMAX)
 janela = JanelaPrincipal()
 janela.showMaximized()
 sys.exit(app.exec())

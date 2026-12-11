@@ -1,32 +1,28 @@
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QLineEdit, QTableWidget, QTableWidgetItem,
+    QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QTableWidget, QTableWidgetItem,
     QAbstractItemView, QHeaderView, QPushButton, QMessageBox
 )
 from sqlalchemy import select, or_
 from banco import Sessao, Produto
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QTableWidget, QTableWidgetItem,
-    QAbstractItemView, QHeaderView, QPushButton, QMessageBox
-)
 from PySide6.QtCore import Signal
 
- 
-COLUNAS = ["Código", "Descrição", "Validade", "Preço", "Estoque",
-           "Indicação", "Posologia", "Contraindicações"]
-LARGURAS = [150, 320, 100, 100, 100, 200, 280, 280]
- 
- 
+
+COLUNAS = ["Código", "Marca", "Descrição", "Validade", "Custo",
+           "Margem", "Venda", "Estoque", "Indicação", "Posologia", "Contraindicações"]
+LARGURAS = [130, 130, 260, 95, 85, 75, 85, 75, 180, 220, 220]
+
+
 class ListaProdutos(QWidget):
-    editar_solicitado = Signal(str) # O (str) significa que este aviso leva uma informação junto, 
-                                    # um texto: o código do produto escolhido.
+    editar_solicitado = Signal(str)
+
     def __init__(self):
         super().__init__()
- 
+
         # --- Campo de busca ---
         self.campo_busca = QLineEdit()
-        self.campo_busca.setPlaceholderText("Buscar por código ou descrição...")
+        self.campo_busca.setPlaceholderText("Buscar por código, descrição ou marca...")
         self.campo_busca.textChanged.connect(self.carregar)
- 
+
         # --- Tabela ---
         self.tabela = QTableWidget()
         self.tabela.setColumnCount(len(COLUNAS))
@@ -41,17 +37,15 @@ class ListaProdutos(QWidget):
         for coluna, largura in enumerate(LARGURAS):
             self.tabela.setColumnWidth(coluna, largura)
         self.tabela.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
- 
-        # --- Botão de excluir ---
+
+        # --- Botões ---
         botao_editar = QPushButton("Editar produto selecionado")
         botao_editar.clicked.connect(self.editar)
         self.tabela.cellDoubleClicked.connect(self.editar)
-    # A linha do cellDoubleClicked faz o duplo clique em uma linha da tabela ter o mesmo efeito do botão Editar
-        
+
         botao_excluir = QPushButton("Excluir produto selecionado")
         botao_excluir.clicked.connect(self.excluir)
 
- 
         layout = QVBoxLayout(self)
         layout.addWidget(self.campo_busca)
         layout.addWidget(self.tabela)
@@ -60,28 +54,31 @@ class ListaProdutos(QWidget):
         botoes.addWidget(botao_excluir)
         layout.addLayout(botoes)
 
- 
         self.carregar()
- 
+
     def carregar(self):
         busca = self.campo_busca.text().strip()
- 
+
         consulta = select(Produto).order_by(Produto.descricao)
         if busca:
             consulta = consulta.where(or_(
                 Produto.codigo.contains(busca),
                 Produto.descricao.ilike(f"%{busca}%"),
+                Produto.marca.ilike(f"%{busca}%"),
             ))
- 
+
         with Sessao() as sessao:
             produtos = sessao.scalars(consulta).all()
- 
+
             self.tabela.setRowCount(len(produtos))
             for linha, produto in enumerate(produtos):
                 valores = [
                     produto.codigo,
+                    produto.marca,
                     produto.descricao,
                     produto.validade,
+                    f"{produto.preco_custo:.2f}".replace(".", ","),
+                    f"{produto.porcentagem:.1f}%".replace(".", ","),
                     f"{produto.preco:.2f}".replace(".", ","),
                     str(produto.estoque),
                     produto.indicacao,
@@ -93,22 +90,19 @@ class ListaProdutos(QWidget):
                     item.setToolTip(valor)
                     self.tabela.setItem(linha, coluna, item)
 
-    '''A função abaixo descobre qual linha está selecionada, lê o código (coluna 0) e dispara o aviso editar_solicitado levando o código.
-      A lista não sabe o que vai acontecer depois: só avisa. Quem decide o que fazer é a TelaProdutos.'''
-    
     def editar(self):
         linha = self.tabela.currentRow()
         item_codigo = self.tabela.item(linha, 0)
         if linha < 0 or item_codigo is None:
             QMessageBox.warning(self, "Atenção", "Selecione um produto na tabela.")
             return
- 
+
         self.editar_solicitado.emit(item_codigo.text())
 
     def excluir(self):
         linha = self.tabela.currentRow()
         item_codigo = self.tabela.item(linha, 0)
-        item_descricao = self.tabela.item(linha, 1)
+        item_descricao = self.tabela.item(linha, 2)
         if linha < 0 or item_codigo is None or item_descricao is None:
             QMessageBox.warning(self, "Atenção", "Selecione um produto na tabela.")
             return
@@ -123,14 +117,14 @@ class ListaProdutos(QWidget):
         botao_cancelar = caixa.addButton("Cancelar", QMessageBox.ButtonRole.NoRole)
         caixa.setDefaultButton(botao_cancelar)
         caixa.exec()
- 
+
         if caixa.clickedButton() != botao_sim:
             return
- 
+
         with Sessao() as sessao:
             produto = sessao.get(Produto, codigo)
             if produto:
                 sessao.delete(produto)
                 sessao.commit()
- 
+
         self.carregar()
