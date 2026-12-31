@@ -1,8 +1,12 @@
 import sys
+from tela_vendas import TelaVendas
 from tela_produtos import TelaProdutos
+from lista_produtos import ListaProdutos
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QTabWidget, QWidget, QLabel, QVBoxLayout
 )
+from tela_contas import TelaContas
+
 
 ESTILO_FARMAX = """
 QMainWindow, QWidget {
@@ -70,13 +74,23 @@ class JanelaPrincipal(QMainWindow):
         self.resize(900, 600)
  
         abas = QTabWidget()
+
+        self.tela_produtos = TelaProdutos()
+        self.tela_vendas = TelaVendas()
+        lista = self.tela_produtos.findChild(ListaProdutos)
+        if lista:
+            self.tela_vendas.venda_concluida.connect(lista.carregar)
+
+
         abas.addTab(self.criar_aba_vazia("Painel"), "Painel")
-        abas.addTab(TelaProdutos(), "Produtos")
+        abas.addTab(self.tela_produtos, "Produtos")
         abas.addTab(self.criar_aba_vazia("Clientes"), "Clientes")
-        abas.addTab(self.criar_aba_vazia("Vendas"), "Vendas")
-        abas.addTab(self.criar_aba_vazia("Contas"), "Contas")
- 
+        abas.addTab(self.tela_vendas, "Vendas")
+        self.tela_contas = TelaContas()
+        self.tela_vendas.venda_concluida.connect(self.tela_contas.atualizar_resumo)
+        abas.addTab(self.tela_contas, "Contas")
         self.setCentralWidget(abas)
+
  
     def criar_aba_vazia(self, nome):
         aba = QWidget()

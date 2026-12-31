@@ -8,14 +8,12 @@ from PySide6.QtGui import QIntValidator, QRegularExpressionValidator
 from PySide6.QtCore import QRegularExpression, Qt, Signal
 from datetime import datetime
 
-
 class BotaoEnter(QPushButton):
     def keyPressEvent(self, evento):
         if evento.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self.click()
         else:
             super().keyPressEvent(evento)
-
 
 class AbaProdutos(QWidget):
     edicao_encerrada = Signal()
@@ -41,6 +39,10 @@ class AbaProdutos(QWidget):
         self.campo_estoque = QLineEdit()
         self.campo_estoque.setMaximumWidth(100)
         self.campo_estoque.setValidator(QIntValidator(0, 999999))
+
+        self.campo_localizacao = QLineEdit()
+        self.campo_localizacao.setPlaceholderText("Ex: Prat. A2, Balcão 1...")
+        self.campo_localizacao.setMaximumWidth(180)
 
         self.campo_custo = QLineEdit()
         self.campo_custo.setPlaceholderText("0,00")
@@ -73,7 +75,8 @@ class AbaProdutos(QWidget):
         self.campo_marca.returnPressed.connect(self.campo_descricao.setFocus)
         self.campo_descricao.returnPressed.connect(self.campo_validade.setFocus)
         self.campo_validade.returnPressed.connect(self.campo_estoque.setFocus)
-        self.campo_estoque.returnPressed.connect(self.campo_custo.setFocus)
+        self.campo_estoque.returnPressed.connect(self.campo_localizacao.setFocus)
+        self.campo_localizacao.returnPressed.connect(self.campo_custo.setFocus)
         self.campo_custo.returnPressed.connect(self.campo_porcentagem.setFocus)
         self.campo_porcentagem.returnPressed.connect(self.campo_preco.setFocus)
         self.campo_preco.returnPressed.connect(self.campo_indicacao.setFocus)
@@ -90,6 +93,9 @@ class AbaProdutos(QWidget):
         linha_val_est.addSpacing(15)
         linha_val_est.addWidget(QLabel("Estoque:"))
         linha_val_est.addWidget(self.campo_estoque)
+        linha_val_est.addSpacing(15)
+        linha_val_est.addWidget(QLabel("Prateleira / Localização:"))
+        linha_val_est.addWidget(self.campo_localizacao)
         linha_val_est.addStretch()
 
         linha_valores = QHBoxLayout()
@@ -153,6 +159,7 @@ class AbaProdutos(QWidget):
         codigo = self.campo_codigo.text().strip()
         marca = self.campo_marca.text().strip()
         descricao = self.campo_descricao.text().strip()
+        localizacao = self.campo_localizacao.text().strip()
 
         if not codigo or not descricao:
             QMessageBox.warning(self, "Atenção",
@@ -190,7 +197,7 @@ class AbaProdutos(QWidget):
             return
 
         if self.codigo_em_edicao:
-            self.salvar_edicao(marca, descricao, validade, preco_custo, porcentagem, preco, estoque)
+            self.salvar_edicao(codigo, marca, descricao, validade, preco_custo, porcentagem, preco, estoque, localizacao)
             return
 
         produto = Produto(
@@ -202,6 +209,7 @@ class AbaProdutos(QWidget):
             porcentagem=porcentagem,
             preco=preco,
             estoque=estoque,
+            localizacao=localizacao,
             indicacao=self.campo_indicacao.toPlainText().strip(),
             posologia=self.campo_posologia.toPlainText().strip(),
             contraindicacao=self.campo_contraindicacao.toPlainText().strip(),
@@ -222,9 +230,9 @@ class AbaProdutos(QWidget):
 
     def limpar_campos(self):
         for campo in (self.campo_codigo, self.campo_marca, self.campo_descricao,
-                      self.campo_validade, self.campo_estoque, self.campo_custo,
-                      self.campo_porcentagem, self.campo_preco, self.campo_indicacao,
-                      self.campo_posologia, self.campo_contraindicacao):
+                      self.campo_validade, self.campo_estoque, self.campo_localizacao,
+                      self.campo_custo, self.campo_porcentagem, self.campo_preco,
+                      self.campo_indicacao, self.campo_posologia, self.campo_contraindicacao):
             campo.clear()
         self.campo_codigo.setFocus()
 
@@ -234,48 +242,59 @@ class AbaProdutos(QWidget):
             if produto is None:
                 QMessageBox.warning(self, "Atenção", "Produto não encontrado.")
                 return False
-
-            self.campo_codigo.setText(produto.codigo)
-            self.campo_marca.setText(produto.marca)
-            self.campo_descricao.setText(produto.descricao)
-            self.campo_validade.setText(produto.validade)
-            self.campo_estoque.setText(str(produto.estoque))
-            self.campo_custo.setText(f"{produto.preco_custo:.2f}".replace(".", ","))
-            self.campo_porcentagem.setText(f"{produto.porcentagem:.1f}".replace(".", ","))
-            self.campo_preco.setText(f"{produto.preco:.2f}".replace(".", ","))
+        self.campo_codigo.setText(produto.codigo)
+        self.campo_marca.setText(produto.marca)
+        self.campo_descricao.setText(produto.descricao)
+        self.campo_validade.setText(produto.validade)
+        self.campo_estoque.setText(str(produto.estoque))
+        self.campo_localizacao.setText(produto.localizacao)
+        self.campo_custo.setText(f"{produto.preco_custo:.2f}".replace(".", ","))
+        self.campo_porcentagem.setText(f"{produto.porcentagem:.1f}".replace(".", ","))
+        self.campo_preco.setText(f"{produto.preco:.2f}".replace(".", ","))
         self.campo_indicacao.setPlainText(produto.indicacao)
         self.campo_posologia.setPlainText(produto.posologia)
         self.campo_contraindicacao.setPlainText(produto.contraindicacao)
         self.codigo_em_edicao = codigo
-        self.campo_codigo.setReadOnly(True)
         self.botao.setText("Salvar alterações")
         self.botao_cancelar.show()
-        self.campo_descricao.setFocus()
+        self.campo_codigo.setFocus()
+        self.campo_codigo.selectAll()
         return True
-    def salvar_edicao(self, marca, descricao, validade, preco_custo, porcentagem, preco, estoque):
+    def salvar_edicao(self, novo_codigo, marca, descricao, validade, preco_custo, porcentagem, preco, estoque, localizacao):
         with Sessao() as sessao:
             produto = sessao.get(Produto, self.codigo_em_edicao)
-        if produto is None:
-            QMessageBox.warning(self, "Atenção", "Este produto não existe mais.")
-        self.sair_da_edicao()
-        return
-        produto.marca = marca
-        produto.descricao = descricao
-        produto.validade = validade
-        produto.preco_custo = preco_custo
-        produto.porcentagem = porcentagem
-        produto.preco = preco
-        produto.estoque = estoque
-        produto.indicacao = self.campo_indicacao.toPlainText().strip()
-        produto.posologia = self.campo_posologia.toPlainText().strip()
-        produto.contraindicacao = self.campo_contraindicacao.toPlainText().strip()
-        sessao.commit()
+            if produto is None:
+                QMessageBox.warning(self, "Atenção", "Este produto não existe mais.")
+                self.sair_da_edicao()
+                return
+
+            if novo_codigo != self.codigo_em_edicao:
+                if sessao.get(Produto, novo_codigo) is not None:
+                    QMessageBox.warning(self, "Atenção",
+                                        "Já existe outro produto cadastrado com este código de barras.")
+                    return
+
+            produto.codigo = novo_codigo
+            produto.marca = marca
+            produto.descricao = descricao
+            produto.validade = validade
+            produto.preco_custo = preco_custo
+            produto.porcentagem = porcentagem
+            produto.preco = preco
+            produto.estoque = estoque
+            produto.localizacao = localizacao
+            produto.indicacao = self.campo_indicacao.toPlainText().strip()
+            produto.posologia = self.campo_posologia.toPlainText().strip()
+            produto.contraindicacao = self.campo_contraindicacao.toPlainText().strip()
+            sessao.commit()
+
         QMessageBox.information(self, "Sucesso", "Produto atualizado com sucesso!")
         self.sair_da_edicao()
+
     def sair_da_edicao(self):
         self.codigo_em_edicao = None
-        self.campo_codigo.setReadOnly(False)
         self.botao.setText("Cadastrar")
         self.botao_cancelar.hide()
         self.limpar_campos()
         self.edicao_encerrada.emit()
+  

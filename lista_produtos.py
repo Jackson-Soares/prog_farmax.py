@@ -6,11 +6,9 @@ from sqlalchemy import select, or_
 from banco import Sessao, Produto
 from PySide6.QtCore import Signal
 
-
 COLUNAS = ["Código", "Marca", "Descrição", "Validade", "Custo",
-           "Margem", "Venda", "Estoque", "Indicação", "Posologia", "Contraindicações"]
-LARGURAS = [130, 130, 260, 95, 85, 75, 85, 75, 180, 220, 220]
-
+           "Margem", "Venda", "Estoque", "Localização", "Indicação", "Posologia", "Contraindicações"]
+LARGURAS = [130, 130, 260, 95, 85, 75, 85, 75, 130, 180, 220, 220]
 
 class ListaProdutos(QWidget):
     editar_solicitado = Signal(str)
@@ -20,7 +18,7 @@ class ListaProdutos(QWidget):
 
         # --- Campo de busca ---
         self.campo_busca = QLineEdit()
-        self.campo_busca.setPlaceholderText("Buscar por código, descrição ou marca...")
+        self.campo_busca.setPlaceholderText("Buscar por código, descrição, marca ou prateleira...")
         self.campo_busca.textChanged.connect(self.carregar)
 
         # --- Tabela ---
@@ -37,7 +35,6 @@ class ListaProdutos(QWidget):
         for coluna, largura in enumerate(LARGURAS):
             self.tabela.setColumnWidth(coluna, largura)
         self.tabela.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-
         # --- Botões ---
         botao_editar = QPushButton("Editar produto selecionado")
         botao_editar.clicked.connect(self.editar)
@@ -65,6 +62,7 @@ class ListaProdutos(QWidget):
                 Produto.codigo.contains(busca),
                 Produto.descricao.ilike(f"%{busca}%"),
                 Produto.marca.ilike(f"%{busca}%"),
+                Produto.localizacao.ilike(f"%{busca}%"),
             ))
 
         with Sessao() as sessao:
@@ -81,6 +79,7 @@ class ListaProdutos(QWidget):
                     f"{produto.porcentagem:.1f}%".replace(".", ","),
                     f"{produto.preco:.2f}".replace(".", ","),
                     str(produto.estoque),
+                    produto.localizacao,
                     produto.indicacao,
                     produto.posologia,
                     produto.contraindicacao,
@@ -89,7 +88,6 @@ class ListaProdutos(QWidget):
                     item = QTableWidgetItem(valor)
                     item.setToolTip(valor)
                     self.tabela.setItem(linha, coluna, item)
-
     def editar(self):
         linha = self.tabela.currentRow()
         item_codigo = self.tabela.item(linha, 0)
