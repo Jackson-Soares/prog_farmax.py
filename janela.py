@@ -104,3 +104,6 @@ app.setStyleSheet(ESTILO_FARMAX)
 janela = JanelaPrincipal()
 janela.showMaximized()
 sys.exit(app.exec())
+
+
+# python -m PyInstaller --clean -y FarmaX.spec

@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal
 from sqlalchemy import select, or_
 from banco import Sessao, Produto, Venda, ItemVenda
+from impressao import perguntar_e_imprimir
+
 
 
 class DialogoBuscaProduto(QDialog):
@@ -451,15 +453,16 @@ class TelaVendas(QWidget):
             self.campo_cliente.setFocus()
             return
 
+        valor_recebido = None
         if forma_pgto == "Dinheiro":
             texto = self.campo_recebido.text().strip().replace(",", ".")
             try:
-                recebido = float(texto) if texto else total
+                valor_recebido = float(texto) if texto else total
             except ValueError:
                 QMessageBox.warning(self, "Valor inválido", "Informe um valor recebido válido.")
                 return
 
-            if recebido < total:
+            if valor_recebido < total:
                 QMessageBox.warning(self, "Valor insuficiente", "O valor recebido é menor que o total da venda.")
                 return
 
@@ -485,7 +488,7 @@ class TelaVendas(QWidget):
             venda.cliente_identificacao = cliente
             venda.forma_pagamento = forma_pgto
             venda.total = total
-            venda.status = "FINALIZADA"
+            venda.status = "CREDIARIO" if forma_pgto == "Crediário" else "FINALIZADA"
 
             for item in self.itens_carrinho:
                 produto = sessao.get(Produto, item["codigo"])
@@ -500,9 +503,18 @@ class TelaVendas(QWidget):
                 ))
 
             sessao.commit()
+            venda_id_final = venda.id
 
-        QMessageBox.information(self, "Venda Concluída", "Venda finalizada e estoque atualizado com sucesso!")
         self.venda_concluida.emit()
+        perguntar_e_imprimir(
+            self,
+            venda_id=venda_id_final,
+            itens=self.itens_carrinho,
+            total=total,
+            forma_pgto=forma_pgto,
+            cliente=cliente,
+            recebido=valor_recebido
+        )
         self.limpar_venda()
 
     def limpar_venda(self):
