@@ -5,6 +5,7 @@ from sqlalchemy import create_engine, String, Float, Integer, Text, ForeignKey, 
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, relationship
 from sqlalchemy import create_engine, String, Float, Integer, Text, ForeignKey, DateTime, Date
 
+
 if getattr(sys, 'frozen', False):
     pasta_base = os.path.dirname(sys.executable)
 else:
@@ -91,6 +92,16 @@ class LancamentoFinanceiro(Base):
     categoria: Mapped[str] = mapped_column(String(40))  # Compras, Promissórias, Saídas, Transporte
     valor: Mapped[float] = mapped_column(Float)
     anotacao: Mapped[str] = mapped_column(String(250), default="")
+
+class Cliente(Base):
+    __tablename__ = "clientes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    nome: Mapped[str] = mapped_column(String(150))
+    cpf: Mapped[str] = mapped_column(String(20), default="")
+    telefone: Mapped[str] = mapped_column(String(30), default="")
+    endereco: Mapped[str] = mapped_column(String(200), default="")
+    observacao: Mapped[str] = mapped_column(String(250), default="")
 
 Base.metadata.create_all(engine)
 

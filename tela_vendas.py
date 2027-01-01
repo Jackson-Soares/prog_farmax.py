@@ -9,6 +9,15 @@ from sqlalchemy import select, or_
 from banco import Sessao, Produto, Venda, ItemVenda
 from impressao import perguntar_e_imprimir
 
+from PySide6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton, QTableWidget,
+    QTableWidgetItem, QHeaderView, QAbstractItemView, QLabel, QComboBox,
+    QMessageBox, QSpinBox, QDialog, QInputDialog, QFrame, QCompleter
+)
+from PySide6.QtCore import Qt, Signal, QStringListModel
+from banco import Sessao, Produto, Venda, ItemVenda, Cliente
+
+
 
 
 class DialogoBuscaProduto(QDialog):
@@ -238,6 +247,12 @@ class TelaVendas(QWidget):
         self.campo_cliente.setPlaceholderText("Nome ou CPF do cliente...")
         coluna_direita.addWidget(self.lbl_cliente)
         coluna_direita.addWidget(self.campo_cliente)
+        self.modelo_clientes = QStringListModel()
+        completer = QCompleter(self.modelo_clientes, self)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        self.campo_cliente.setCompleter(completer)
+        self.atualizar_lista_clientes()
 
         self.lbl_recebido = QLabel("Valor Recebido (R$):")
         self.lbl_recebido.setStyleSheet("border: none; font-weight: bold; margin-top: 8px;")
@@ -264,6 +279,12 @@ class TelaVendas(QWidget):
 
         layout_principal.addLayout(coluna_esquerda, stretch=1)
         layout_principal.addWidget(painel_direito)
+    
+    def atualizar_lista_clientes(self):
+        with Sessao() as sessao:
+            nomes = sessao.scalars(select(Cliente.nome).order_by(Cliente.nome)).all()
+        self.modelo_clientes.setStringList(nomes)
+
 
     def buscar_e_adicionar(self):
         termo = self.campo_busca.text().strip()

@@ -6,6 +6,10 @@ from PySide6.QtWidgets import (
     QApplication, QMainWindow, QTabWidget, QWidget, QLabel, QVBoxLayout
 )
 from tela_contas import TelaContas
+from tela_clientes import TelaClientes
+from tela_painel import TelaPainel
+
+
 
 
 ESTILO_FARMAX = """
@@ -82,14 +86,29 @@ class JanelaPrincipal(QMainWindow):
             self.tela_vendas.venda_concluida.connect(lista.carregar)
 
 
-        abas.addTab(self.criar_aba_vazia("Painel"), "Painel")
+        self.tela_painel = TelaPainel()
+        abas.insertTab(0, self.tela_painel, "Painel")  # Ou substitua a linha addTab("Painel")
+        abas.setCurrentIndex(0)
+
+        # Atalhos dos botões do Painel
+        self.tela_painel.ir_para_vendas.connect(lambda: abas.setCurrentWidget(self.tela_vendas))
+        self.tela_painel.ir_para_produtos.connect(lambda: abas.setCurrentWidget(self.tela_produtos))
+        self.tela_painel.ir_para_clientes.connect(lambda: abas.setCurrentWidget(self.tela_clientes))
+
+        # Atualiza os alertas do Painel sempre que uma venda concluir ou ao clicar na aba Painel
+        self.tela_vendas.venda_concluida.connect(self.tela_painel.atualizar)
+        abas.currentChanged.connect(lambda idx: self.tela_painel.atualizar() if idx == 0 else None)
+
         abas.addTab(self.tela_produtos, "Produtos")
-        abas.addTab(self.criar_aba_vazia("Clientes"), "Clientes")
+        self.tela_clientes = TelaClientes()
+        self.tela_vendas.venda_concluida.connect(self.tela_clientes.carregar)
+        abas.addTab(self.tela_clientes, "Clientes")
         abas.addTab(self.tela_vendas, "Vendas")
         self.tela_contas = TelaContas()
         self.tela_vendas.venda_concluida.connect(self.tela_contas.atualizar_resumo)
         abas.addTab(self.tela_contas, "Contas")
         self.setCentralWidget(abas)
+        self.tela_clientes.cliente_alterado.connect(self.tela_vendas.atualizar_lista_clientes)
 
  
     def criar_aba_vazia(self, nome):
